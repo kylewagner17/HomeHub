@@ -9,4 +9,6 @@ export type MainStackParamList = {
   Reminders: undefined;
   Maintenance: undefined;
   Calendar: undefined;
+  Planning: undefined;
+  PlanningTasks: { title: string; checklistId?: string; assignedTo?: string };
 };

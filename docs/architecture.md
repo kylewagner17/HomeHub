@@ -391,6 +391,8 @@ Order emphasizes **foundation → auth/family → vertical slices**; mobile and 
 
 **Acceptance:** Per wave checklist in Phase 2 project instructions.
 
+**Status (Wave 1):** Implemented. See [ADR-009](adr/009-planning-m7-wave1.md). Checklists, assignable tasks (`assigned_by` / `assigned_to`), grocery-style check-off via API toggle.
+
 ### M8 — Hardening
 
 - Backup/restore runbook tested; push failure handling; sync stress on slow LAN.

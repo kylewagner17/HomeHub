@@ -9,6 +9,8 @@ import type {
   MaintenanceCategory,
   MaintenanceCompletionDto,
   MaintenanceItemDto,
+  PlanningChecklistDto,
+  PlanningTaskDto,
   ReminderDto,
   ReminderFireLogDto,
   ReminderRecurrence,
@@ -309,4 +311,76 @@ export async function importCalendarGoogle(
 
 export async function fetchGoogleCalendarStatus(): Promise<GoogleConnectionStatusDto> {
   return request<GoogleConnectionStatusDto>('/api/v1/integrations/google/status', { auth: true });
+}
+
+export async function fetchPlanningChecklists(familyId: string): Promise<PlanningChecklistDto[]> {
+  return request<PlanningChecklistDto[]>(
+    `/api/v1/families/${familyId}/planning/checklists`,
+    { auth: true },
+  );
+}
+
+export async function createPlanningChecklist(
+  familyId: string,
+  title: string,
+): Promise<PlanningChecklistDto> {
+  return request<PlanningChecklistDto>(`/api/v1/families/${familyId}/planning/checklists`, {
+    method: 'POST',
+    auth: true,
+    body: JSON.stringify({ title }),
+  });
+}
+
+export async function fetchPlanningTasks(
+  familyId: string,
+  params?: { checklistId?: string; assignedTo?: string; standalone?: boolean },
+): Promise<PlanningTaskDto[]> {
+  const q = new URLSearchParams();
+  if (params?.checklistId) {
+    q.set('checklist_id', params.checklistId);
+  }
+  if (params?.assignedTo) {
+    q.set('assigned_to', params.assignedTo);
+  }
+  if (params?.standalone) {
+    q.set('standalone', 'true');
+  }
+  const suffix = q.toString() ? `?${q.toString()}` : '';
+  return request<PlanningTaskDto[]>(
+    `/api/v1/families/${familyId}/planning/tasks${suffix}`,
+    { auth: true },
+  );
+}
+
+export async function createPlanningTask(
+  familyId: string,
+  payload: {
+    title: string;
+    assigned_to: string;
+    assigned_by?: string;
+    checklist_id?: string;
+  },
+): Promise<PlanningTaskDto> {
+  return request<PlanningTaskDto>(`/api/v1/families/${familyId}/planning/tasks`, {
+    method: 'POST',
+    auth: true,
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function togglePlanningTaskChecked(
+  familyId: string,
+  taskId: string,
+): Promise<PlanningTaskDto> {
+  return request<PlanningTaskDto>(
+    `/api/v1/families/${familyId}/planning/tasks/${taskId}/toggle-checked`,
+    { method: 'POST', auth: true },
+  );
+}
+
+export async function deletePlanningTask(familyId: string, taskId: string): Promise<void> {
+  await request<void>(`/api/v1/families/${familyId}/planning/tasks/${taskId}`, {
+    method: 'DELETE',
+    auth: true,
+  });
 }

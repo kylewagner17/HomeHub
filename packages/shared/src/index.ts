@@ -257,3 +257,25 @@ export type FamilyMemberDto = {
 
 /** Display classification for calendar styling (mobile + optional API later). */
 export type CalendarEventKind = 'event' | 'meeting' | 'birthday' | 'task';
+
+export type PlanningChecklistDto = {
+  id: string;
+  family_id: string;
+  title: string;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type PlanningTaskDto = {
+  id: string;
+  family_id: string;
+  checklist_id: string | null;
+  title: string;
+  checked: boolean;
+  assigned_by: string;
+  assigned_to: string;
+  sort_order: number;
+  created_at: string;
+  updated_at: string;
+};

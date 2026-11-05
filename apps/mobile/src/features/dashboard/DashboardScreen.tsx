@@ -12,6 +12,8 @@ type Props = {
   onOpenReminders: () => void;
   onOpenMaintenance: () => void;
   onOpenCalendar: () => void;
+  onOpenPlanning: () => void;
+  onOpenMyTasks: () => void;
 };
 
 export function DashboardScreen({
@@ -20,6 +22,8 @@ export function DashboardScreen({
   onOpenReminders,
   onOpenMaintenance,
   onOpenCalendar,
+  onOpenPlanning,
+  onOpenMyTasks,
 }: Props) {
   const { user, signOut } = useAuth();
   const modules = modulesForRole(membership.role);
@@ -39,7 +43,10 @@ export function DashboardScreen({
           const isReminders = item.id === 'reminders';
           const isMaintenance = item.id === 'maintenance';
           const isCalendar = item.id === 'calendar';
-          const wired = isGroceries || isReminders || isMaintenance || isCalendar;
+          const isPlanning = item.id === 'planning';
+          const isTasks = item.id === 'tasks';
+          const wired =
+            isGroceries || isReminders || isMaintenance || isCalendar || isPlanning || isTasks;
           return (
             <Pressable
               style={styles.card}
@@ -53,7 +60,11 @@ export function DashboardScreen({
                       ? onOpenMaintenance
                       : isCalendar
                         ? onOpenCalendar
-                        : undefined
+                        : isPlanning
+                          ? onOpenPlanning
+                          : isTasks
+                            ? onOpenMyTasks
+                            : undefined
               }>
               <Text style={styles.cardTitle}>{item.title}</Text>
               <Text style={styles.cardMeta}>
@@ -65,7 +76,11 @@ export function DashboardScreen({
                       ? 'Tap to open (home & auto)'
                       : isCalendar
                         ? 'Tap to open (list & month views)'
-                        : 'Coming in a later milestone'}
+                        : isPlanning
+                          ? 'Checklists and shared tasks'
+                          : isTasks
+                            ? 'Tap to open assigned tasks'
+                            : 'Coming in a later milestone'}
               </Text>
             </Pressable>
           );
