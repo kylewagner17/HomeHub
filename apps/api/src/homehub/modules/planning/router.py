@@ -5,10 +5,17 @@ from fastapi import APIRouter, Query
 
 from homehub.core.deps import CurrentUser, DbSession
 from homehub.modules.planning.schemas import (
+    CreatePlanningBoardRequest,
     CreatePlanningChecklistRequest,
+    CreatePlanningColumnRequest,
     CreatePlanningTaskRequest,
+    MovePlanningTaskRequest,
+    PlanningBoardDetailResponse,
+    PlanningBoardResponse,
     PlanningChecklistResponse,
+    PlanningCompletionResponse,
     PlanningTaskResponse,
+    UpdatePlanningBoardRequest,
     UpdatePlanningChecklistRequest,
     UpdatePlanningTaskRequest,
 )
@@ -115,3 +122,92 @@ def delete_task(
 ) -> None:
     build_planning_service(db).delete_task(user, family_id, task_id)
     db.commit()
+
+
+@router.get("/boards", response_model=list[PlanningBoardResponse])
+def list_boards(
+    family_id: UUID, user: CurrentUser, db: DbSession
+) -> list[PlanningBoardResponse]:
+    # Listing may seed the family's main board for families created before that board existed.
+    result = build_planning_service(db).list_boards(user, family_id)
+    db.commit()
+    return result
+
+
+@router.post("/boards", response_model=PlanningBoardDetailResponse)
+def create_board(
+    family_id: UUID,
+    body: CreatePlanningBoardRequest,
+    user: CurrentUser,
+    db: DbSession,
+) -> PlanningBoardDetailResponse:
+    result = build_planning_service(db).create_board(user, family_id, body)
+    db.commit()
+    return result
+
+
+@router.get("/boards/{board_id}", response_model=PlanningBoardDetailResponse)
+def get_board(
+    family_id: UUID, board_id: UUID, user: CurrentUser, db: DbSession
+) -> PlanningBoardDetailResponse:
+    return build_planning_service(db).get_board(user, family_id, board_id)
+
+
+@router.patch("/boards/{board_id}", response_model=PlanningBoardResponse)
+def update_board(
+    family_id: UUID,
+    board_id: UUID,
+    body: UpdatePlanningBoardRequest,
+    user: CurrentUser,
+    db: DbSession,
+) -> PlanningBoardResponse:
+    result = build_planning_service(db).update_board(user, family_id, board_id, body)
+    db.commit()
+    return result
+
+
+@router.delete("/boards/{board_id}", status_code=204)
+def delete_board(family_id: UUID, board_id: UUID, user: CurrentUser, db: DbSession) -> None:
+    build_planning_service(db).delete_board(user, family_id, board_id)
+    db.commit()
+
+
+@router.post("/boards/{board_id}/columns", response_model=PlanningBoardDetailResponse)
+def create_column(
+    family_id: UUID,
+    board_id: UUID,
+    body: CreatePlanningColumnRequest,
+    user: CurrentUser,
+    db: DbSession,
+) -> PlanningBoardDetailResponse:
+    result = build_planning_service(db).create_column(user, family_id, board_id, body)
+    db.commit()
+    return result
+
+
+@router.get("/milestones", response_model=list[PlanningTaskResponse])
+def list_milestones(
+    family_id: UUID, user: CurrentUser, db: DbSession
+) -> list[PlanningTaskResponse]:
+    return build_planning_service(db).list_milestones(user, family_id)
+
+
+@router.get("/completions", response_model=list[PlanningCompletionResponse])
+def list_completions(
+    family_id: UUID, user: CurrentUser, db: DbSession
+) -> list[PlanningCompletionResponse]:
+    return build_planning_service(db).list_completions(user, family_id)
+
+
+@router.post("/boards/{board_id}/tasks/{task_id}/move", response_model=PlanningTaskResponse)
+def move_task(
+    family_id: UUID,
+    board_id: UUID,
+    task_id: UUID,
+    body: MovePlanningTaskRequest,
+    user: CurrentUser,
+    db: DbSession,
+) -> PlanningTaskResponse:
+    result = build_planning_service(db).move_task(user, family_id, board_id, task_id, body)
+    db.commit()
+    return result

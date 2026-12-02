@@ -9,7 +9,10 @@ import type {
   MaintenanceCategory,
   MaintenanceCompletionDto,
   MaintenanceItemDto,
+  PlanningBoardDetailDto,
+  PlanningBoardDto,
   PlanningChecklistDto,
+  PlanningCompletionDto,
   PlanningTaskDto,
   ReminderDto,
   ReminderFireLogDto,
@@ -356,9 +359,14 @@ export async function createPlanningTask(
   familyId: string,
   payload: {
     title: string;
-    assigned_to: string;
+    assigned_to?: string;
+    assign_everyone?: boolean;
     assigned_by?: string;
     checklist_id?: string;
+    column_id?: string;
+    recurrence?: string;
+    due_at?: string;
+    milestone?: boolean;
   },
 ): Promise<PlanningTaskDto> {
   return request<PlanningTaskDto>(`/api/v1/families/${familyId}/planning/tasks`, {
@@ -383,4 +391,62 @@ export async function deletePlanningTask(familyId: string, taskId: string): Prom
     method: 'DELETE',
     auth: true,
   });
+}
+
+export async function fetchPlanningBoards(familyId: string): Promise<PlanningBoardDto[]> {
+  return request<PlanningBoardDto[]>(`/api/v1/families/${familyId}/planning/boards`, {
+    auth: true,
+  });
+}
+
+export async function createPlanningBoard(
+  familyId: string,
+  title: string,
+): Promise<PlanningBoardDetailDto> {
+  return request<PlanningBoardDetailDto>(`/api/v1/families/${familyId}/planning/boards`, {
+    method: 'POST',
+    auth: true,
+    body: JSON.stringify({ title }),
+  });
+}
+
+export async function fetchPlanningBoard(
+  familyId: string,
+  boardId: string,
+): Promise<PlanningBoardDetailDto> {
+  return request<PlanningBoardDetailDto>(
+    `/api/v1/families/${familyId}/planning/boards/${boardId}`,
+    { auth: true },
+  );
+}
+
+export async function fetchPlanningMilestones(familyId: string): Promise<PlanningTaskDto[]> {
+  return request<PlanningTaskDto[]>(`/api/v1/families/${familyId}/planning/milestones`, {
+    auth: true,
+  });
+}
+
+export async function fetchPlanningCompletions(
+  familyId: string,
+): Promise<PlanningCompletionDto[]> {
+  return request<PlanningCompletionDto[]>(
+    `/api/v1/families/${familyId}/planning/completions`,
+    { auth: true },
+  );
+}
+
+export async function movePlanningTask(
+  familyId: string,
+  boardId: string,
+  taskId: string,
+  columnId: string,
+): Promise<PlanningTaskDto> {
+  return request<PlanningTaskDto>(
+    `/api/v1/families/${familyId}/planning/boards/${boardId}/tasks/${taskId}/move`,
+    {
+      method: 'POST',
+      auth: true,
+      body: JSON.stringify({ column_id: columnId }),
+    },
+  );
 }

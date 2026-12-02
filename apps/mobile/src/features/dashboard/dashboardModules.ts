@@ -1,4 +1,4 @@
-/** Role-based dashboard placeholders; groceries, reminders, and maintenance wired. */
+/** Role-based dashboard modules. Planning boards are member-visible as assigned cards. */
 import type { FamilyRole } from '@homehub/shared';
 
 export type DashboardModule = {
@@ -16,6 +16,8 @@ const ADMIN_MODULES: DashboardModule[] = [
 
 const MEMBER_MODULES: DashboardModule[] = [
   { id: 'tasks', title: 'Your tasks' },
+  { id: 'boards', title: 'Your boards' },
+  { id: 'milestones', title: 'Your milestones' },
   { id: 'calendar', title: 'Your calendar' },
   { id: 'reminders', title: 'Reminders' },
 ];

@@ -34,6 +34,17 @@ class CalendarRepository:
         )
         return list(self._session.scalars(stmt))
 
+    def find_by_external(
+        self, family_id: UUID, provider: str, external_uid: str
+    ) -> CalendarEvent | None:
+        stmt = select(CalendarEvent).where(
+            CalendarEvent.family_id == family_id,
+            CalendarEvent.external_provider == provider,
+            CalendarEvent.external_uid == external_uid,
+            CalendarEvent.deleted_at.is_(None),
+        )
+        return self._session.scalar(stmt)
+
     def get_event(self, event_id: UUID, family_id: UUID) -> CalendarEvent | None:
         stmt = select(CalendarEvent).where(
             CalendarEvent.id == event_id,

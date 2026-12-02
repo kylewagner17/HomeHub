@@ -1,4 +1,4 @@
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
 
 from homehub.core.errors import HomeHubError
@@ -26,6 +26,9 @@ from homehub.modules.integrations.google_calendar import (
 )
 from homehub.modules.integrations.models import UserCalendarConnection
 from homehub.modules.integrations.repository import IntegrationsRepository
+
+# Milestone rows use this provider so import and edits never match a normal HomeHub event.
+PLANNING_LINK_PROVIDER = "homehub_planning"
 
 
 class CalendarService:
@@ -108,6 +111,81 @@ class CalendarService:
         self._validate_range(row.starts_at, row.ends_at)
         self._calendar.save(row)
         return self._to_response(row)
+
+    def sync_planning_milestone(
+        self,
+        user: User,
+        family_id: UUID,
+        *,
+        task_id: UUID,
+        linked_event_id: UUID | None,
+        title: str,
+        due_at: datetime,
+        assignee_id: UUID | None,
+    ) -> UUID:
+        """Create or update the event for one planning task. Other events are left as they are."""
+        self._require_member(user.id, family_id)
+        row = self._planning_link(family_id, task_id, linked_event_id)
+        start = due_at if due_at.tzinfo else due_at.replace(tzinfo=UTC)
+        end = start + timedelta(days=1)
+        visibility = "family" if assignee_id is None else "personal"
+        if row is None:
+            row = CalendarEvent(
+                id=uuid4(),
+                family_id=family_id,
+                owner_user_id=assignee_id or user.id,
+                title=title.strip(),
+                description="Planning milestone",
+                location=None,
+                starts_at=start,
+                ends_at=end,
+                all_day=True,
+                timezone=None,
+                visibility=visibility,
+                external_provider=PLANNING_LINK_PROVIDER,
+                external_uid=str(task_id),
+                created_by=user.id,
+            )
+            self._calendar.create(row)
+            return row.id
+        row.title = title.strip()
+        row.starts_at = start
+        row.ends_at = end
+        row.all_day = True
+        row.visibility = visibility
+        if assignee_id is not None:
+            row.owner_user_id = assignee_id
+        self._calendar.save(row)
+        return row.id
+
+    def remove_planning_milestone(
+        self,
+        user: User,
+        family_id: UUID,
+        task_id: UUID,
+        linked_event_id: UUID | None,
+    ) -> None:
+        """Soft-delete the milestone's own calendar event, and no other event."""
+        self._require_member(user.id, family_id)
+        row = self._planning_link(family_id, task_id, linked_event_id)
+        if row is None:
+            return
+        row.deleted_at = datetime.now(UTC)
+        self._calendar.save(row)
+
+    def _planning_link(
+        self, family_id: UUID, task_id: UUID, linked_event_id: UUID | None
+    ) -> CalendarEvent | None:
+        row = None
+        if linked_event_id is not None:
+            row = self._calendar.get_event(linked_event_id, family_id)
+            if row is not None and not _is_planning_link(row, task_id):
+                row = None
+        if row is None:
+            row = self._calendar.find_by_external(
+                family_id, PLANNING_LINK_PROVIDER, str(task_id)
+            )
+        return row
 
     def delete_event(self, user: User, family_id: UUID, event_id: UUID) -> None:
         membership = self._require_member(user.id, family_id)
@@ -303,6 +381,12 @@ class CalendarService:
             created_at=row.created_at,
             updated_at=row.updated_at,
         )
+
+
+def _is_planning_link(row: CalendarEvent, task_id: UUID) -> bool:
+    return (
+        row.external_provider == PLANNING_LINK_PROVIDER and row.external_uid == str(task_id)
+    )
 
 
 def build_calendar_service(session) -> CalendarService:

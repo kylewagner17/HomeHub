@@ -271,11 +271,51 @@ export type PlanningTaskDto = {
   id: string;
   family_id: string;
   checklist_id: string | null;
+  column_id: string | null;
   title: string;
   checked: boolean;
   assigned_by: string;
-  assigned_to: string;
+  assigned_to: string | null;
+  recurrence: string;
+  due_at: string | null;
+  milestone: boolean;
+  calendar_event_id: string | null;
   sort_order: number;
   created_at: string;
   updated_at: string;
+};
+
+export type PlanningBoardDto = {
+  id: string;
+  family_id: string;
+  title: string;
+  is_main: boolean;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type PlanningColumnDto = {
+  id: string;
+  board_id: string;
+  title: string;
+  position: number;
+  marks_complete: boolean;
+  tasks: PlanningTaskDto[];
+};
+
+export type PlanningBoardDetailDto = PlanningBoardDto & {
+  columns: PlanningColumnDto[];
+};
+
+export type PlanningCompletionDto = {
+  id: string;
+  family_id: string;
+  task_id: string | null;
+  title: string;
+  assigned_by: string | null;
+  assigned_to: string | null;
+  completed_by: string | null;
+  recurrence: string;
+  completed_at: string;
 };
