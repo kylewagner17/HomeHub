@@ -5,7 +5,6 @@ import type { FamilyMembershipSummary } from '@homehub/shared';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   Alert,
-  Button,
   FlatList,
   Pressable,
   StyleSheet,
@@ -13,6 +12,10 @@ import {
   TextInput,
   View,
 } from 'react-native';
+
+import { AppButton } from '../../components/AppButton';
+import { Screen } from '../../components/Screen';
+import { colors } from '../../components/theme';
 
 import {
   listLocalItemsForList,
@@ -69,7 +72,9 @@ function ItemUnitPriceField({
 
   const commit = () => {
     const parsed = Number.parseFloat(text);
-    const cents = Number.isFinite(parsed) ? Math.max(0, Math.round(parsed * 100)) : 0;
+    const cents = Number.isFinite(parsed)
+      ? Math.max(0, Math.round(parsed * 100))
+      : 0;
     setLocalStorePrice(familyId, storeId, itemName, cents);
     onSaved();
   };
@@ -107,13 +112,27 @@ export function GroceryListDetailScreen({ membership, listId, onBack }: Props) {
   const stores = listLocalStores(membership.family_id);
   const selectedStoreId = list?.selectedStoreId ?? stores[0]?.id ?? null;
   const selectedStore = stores.find(s => s.id === selectedStoreId);
-  const prices = selectedStoreId ? listLocalPricesForStore(selectedStoreId) : [];
+  const prices = selectedStoreId
+    ? listLocalPricesForStore(selectedStoreId)
+    : [];
   const priceMap = buildUnitPriceMap(
-    prices.map(p => ({ itemName: p.itemName, priceCents: p.priceCents, revision: p.revision })),
+    prices.map(p => ({
+      itemName: p.itemName,
+      priceCents: p.priceCents,
+      revision: p.revision,
+    })),
   );
   const estimate = estimateCartTotalCents(
-    items.map(i => ({ name: i.name, quantity: i.quantity, checked: i.checked })),
-    prices.map(p => ({ itemName: p.itemName, priceCents: p.priceCents, revision: p.revision })),
+    items.map(i => ({
+      name: i.name,
+      quantity: i.quantity,
+      checked: i.checked,
+    })),
+    prices.map(p => ({
+      itemName: p.itemName,
+      priceCents: p.priceCents,
+      revision: p.revision,
+    })),
   );
 
   const syncAndRefresh = useCallback(async () => {
@@ -184,19 +203,23 @@ export function GroceryListDetailScreen({ membership, listId, onBack }: Props) {
   );
 
   const handleDeleteList = useCallback(() => {
-    Alert.alert('Delete list?', `Delete "${list?.name}"? This cannot be undone.`, [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Delete',
-        style: 'destructive',
-        onPress: () => {
-          removeLocalGroceryList(membership.family_id, listId);
-          afterListItemsChanged(membership.family_id)
-            .then(() => onBack())
-            .catch(() => onBack());
+    Alert.alert(
+      'Delete list?',
+      `Delete "${list?.name}"? This cannot be undone.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Delete',
+          style: 'destructive',
+          onPress: () => {
+            removeLocalGroceryList(membership.family_id, listId);
+            afterListItemsChanged(membership.family_id)
+              .then(() => onBack())
+              .catch(() => onBack());
+          },
         },
-      },
-    ]);
+      ],
+    );
   }, [list?.name, listId, membership.family_id, onBack]);
 
   const handleCheckOff = useCallback(
@@ -209,215 +232,263 @@ export function GroceryListDetailScreen({ membership, listId, onBack }: Props) {
 
   if (!list) {
     return (
-      <View style={styles.container}>
-        <Button title="Back" onPress={onBack} />
-        <Text>List not found — sync or go back</Text>
-      </View>
+      <Screen>
+        <View style={styles.container}>
+          <AppButton title="Back" variant="ghost" compact onPress={onBack} />
+          <Text style={styles.empty}>List not found. Sync or go back.</Text>
+        </View>
+      </Screen>
     );
   }
 
   return (
-    <View style={styles.container}>
-      <View style={styles.headerRow}>
-        <View style={styles.headerSide}>
-          <Button title="Back" onPress={onBack} />
-        </View>
-        <Text style={styles.title} numberOfLines={1}>
-          {list.name}
-        </Text>
-        <View style={styles.headerSide}>
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => setEditing(value => !value)}
-            style={styles.editButton}
-          >
-            <Text style={styles.editButtonText}>{editing ? 'Done' : 'Edit'}</Text>
-          </Pressable>
-        </View>
-      </View>
-
-      {editing ? (
-        <Text style={styles.subtitle}>Add stores and items · set unit price on each line</Text>
-      ) : null}
-
-      {editing ? (
-        <>
-          <Text style={styles.section}>Store</Text>
-          <View style={styles.rowWrap}>
-            {stores.map(store => (
-              <View key={store.id} style={styles.chipRow}>
-                <Pressable
-                  style={[styles.chip, selectedStoreId === store.id && styles.chipActive]}
-                  onPress={() => handleSelectStore(store.id)}
-                >
-                  <Text>{store.name}</Text>
-                </Pressable>
-                <Pressable
-                  style={styles.chipRemove}
-                  onPress={() => handleRemoveStore(store.id, store.name)}
-                  accessibilityLabel={`Remove ${store.name}`}
-                >
-                  <Text style={styles.chipRemoveText}>×</Text>
-                </Pressable>
-              </View>
-            ))}
+    <Screen>
+      <View style={styles.container}>
+        <View style={styles.headerRow}>
+          <View style={styles.headerSide}>
+            <AppButton title="Back" variant="ghost" compact onPress={onBack} />
           </View>
+          <Text style={styles.title} numberOfLines={1}>
+            {list.name}
+          </Text>
+          <View style={styles.headerSide}>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => setEditing(value => !value)}
+              style={styles.editButton}
+            >
+              <Text style={styles.editButtonText}>
+                {editing ? 'Done' : 'Edit'}
+              </Text>
+            </Pressable>
+          </View>
+        </View>
+
+        {editing ? (
+          <Text style={styles.subtitle}>
+            Add stores and items · set unit price on each line
+          </Text>
+        ) : null}
+
+        {editing ? (
+          <>
+            <Text style={styles.section}>Store</Text>
+            <View style={styles.rowWrap}>
+              {stores.map(store => (
+                <View key={store.id} style={styles.chipRow}>
+                  <Pressable
+                    style={[
+                      styles.chip,
+                      selectedStoreId === store.id && styles.chipActive,
+                    ]}
+                    onPress={() => handleSelectStore(store.id)}
+                  >
+                    <Text>{store.name}</Text>
+                  </Pressable>
+                  <Pressable
+                    style={styles.chipRemove}
+                    onPress={() => handleRemoveStore(store.id, store.name)}
+                    accessibilityLabel={`Remove ${store.name}`}
+                  >
+                    <Text style={styles.chipRemoveText}>×</Text>
+                  </Pressable>
+                </View>
+              ))}
+            </View>
+            <View style={styles.row}>
+              <TextInput
+                style={styles.input}
+                placeholder="Add store name"
+                value={newStore}
+                onChangeText={setNewStore}
+              />
+              <AppButton title="Add store" compact onPress={handleAddStore} />
+            </View>
+          </>
+        ) : (
+          <>
+            <Text style={styles.section}>Store</Text>
+            <Text style={styles.storeLabel}>
+              {selectedStore?.name ??
+                'No store selected — tap Edit to choose one'}
+            </Text>
+          </>
+        )}
+
+        <Text style={styles.estimate}>
+          Est. total: {formatMoney(estimate.totalCents)}
+        </Text>
+
+        <Text style={styles.section}>Items</Text>
+        {editing ? (
           <View style={styles.row}>
             <TextInput
               style={styles.input}
-              placeholder="Add store name"
-              value={newStore}
-              onChangeText={setNewStore}
+              placeholder="Item name"
+              value={newItem}
+              onChangeText={setNewItem}
             />
-            <Button title="Add store" onPress={handleAddStore} />
+            <AppButton title="Add" compact onPress={handleAddItem} />
           </View>
-        </>
-      ) : (
-        <>
-          <Text style={styles.section}>Store</Text>
-          <Text style={styles.storeLabel}>
-            {selectedStore?.name ?? 'No store selected — tap Edit to choose one'}
-          </Text>
-        </>
-      )}
+        ) : null}
+        <FlatList
+          style={styles.itemsList}
+          contentContainerStyle={styles.itemsListContent}
+          data={items}
+          extraData={`${tick}-${editing}`}
+          keyExtractor={item => item.id}
+          renderItem={({ item }) => {
+            const unitCents = unitPriceCentsForItem(item.name, priceMap);
+            const unitLabel = formatMoney(unitCents);
 
-      <Text style={styles.estimate}>Est. total: {formatMoney(estimate.totalCents)}</Text>
-
-      <Text style={styles.section}>Items</Text>
-      {editing ? (
-        <View style={styles.row}>
-          <TextInput
-            style={styles.input}
-            placeholder="Item name"
-            value={newItem}
-            onChangeText={setNewItem}
-          />
-          <Button title="Add" onPress={handleAddItem} />
-        </View>
-      ) : null}
-      <FlatList
-        style={styles.itemsList}
-        contentContainerStyle={styles.itemsListContent}
-        data={items}
-        extraData={`${tick}-${editing}`}
-        keyExtractor={item => item.id}
-        renderItem={({ item }) => {
-          const unitCents = unitPriceCentsForItem(item.name, priceMap);
-          const unitLabel = formatMoney(unitCents);
-
-          const nameBlock = (
-            <>
-              <Text
-                style={[
-                  styles.cardTitle,
-                  item.checked && styles.checked,
-                  item.urgentOut && !item.checked && styles.urgentOut,
-                ]}>
-                {item.checked ? '✓ ' : ''}
-                {item.name}
-              </Text>
-              {!editing ? (
-                <Text style={styles.cardMeta}>
-                  × {item.quantity} · {unitLabel} ea
+            const nameBlock = (
+              <>
+                <Text
+                  style={[
+                    styles.cardTitle,
+                    item.checked && styles.checked,
+                    item.urgentOut && !item.checked && styles.urgentOut,
+                  ]}
+                >
+                  {item.checked ? '✓ ' : ''}
+                  {item.name}
                 </Text>
-              ) : null}
-            </>
-          );
-
-          return (
-            <View style={styles.card}>
-              <View style={styles.itemRow}>
-                <Pressable
-                  style={styles.qtyButton}
-                  onPress={() => {
-                    changeListItemQuantity(membership.family_id, item.id, 1);
-                    syncAndRefresh().catch(() => undefined);
-                  }}
-                >
-                  <Text style={styles.qtyButtonText}>+</Text>
-                </Pressable>
-                <Text style={styles.qtyValue}>{item.quantity}</Text>
-                <Pressable
-                  style={styles.qtyButton}
-                  onPress={() => {
-                    changeListItemQuantity(membership.family_id, item.id, -1);
-                    syncAndRefresh().catch(() => undefined);
-                  }}
-                >
-                  <Text style={styles.qtyButtonText}>−</Text>
-                </Pressable>
                 {!editing ? (
+                  <Text style={styles.cardMeta}>
+                    × {item.quantity} · {unitLabel} ea
+                  </Text>
+                ) : null}
+              </>
+            );
+
+            return (
+              <View style={styles.card}>
+                <View style={styles.itemRow}>
                   <Pressable
-                    style={styles.itemMain}
-                    onPress={() => handleCheckOff(item.id)}
-                    accessibilityRole="checkbox"
-                    accessibilityState={{ checked: item.checked }}
+                    style={styles.qtyButton}
+                    onPress={() => {
+                      changeListItemQuantity(membership.family_id, item.id, 1);
+                      syncAndRefresh().catch(() => undefined);
+                    }}
                   >
-                    {nameBlock}
+                    <Text style={styles.qtyButtonText}>+</Text>
                   </Pressable>
-                ) : (
-                  <View style={styles.itemMain}>
-                    <Text
-                      style={[
-                        styles.cardTitle,
-                        item.checked && styles.checked,
-                        item.urgentOut && !item.checked && styles.urgentOut,
-                      ]}>
-                      {item.name}
-                    </Text>
-                    <View style={styles.editItemRow}>
-                      {selectedStoreId ? (
-                        <ItemUnitPriceField
-                          familyId={membership.family_id}
-                          storeId={selectedStoreId}
-                          itemName={item.name}
-                          unitCents={unitCents}
-                          onSaved={() => {
-                            syncAndRefresh().catch(() => undefined);
-                          }}
-                        />
-                      ) : (
-                        <Text style={styles.cardMeta}>Select a store to set prices</Text>
-                      )}
-                      <Pressable onPress={() => handleRemoveItem(item.id, item.name)}>
-                        <Text style={styles.removeLink}>Remove</Text>
-                      </Pressable>
+                  <Text style={styles.qtyValue}>{item.quantity}</Text>
+                  <Pressable
+                    style={styles.qtyButton}
+                    onPress={() => {
+                      changeListItemQuantity(membership.family_id, item.id, -1);
+                      syncAndRefresh().catch(() => undefined);
+                    }}
+                  >
+                    <Text style={styles.qtyButtonText}>−</Text>
+                  </Pressable>
+                  {!editing ? (
+                    <Pressable
+                      style={styles.itemMain}
+                      onPress={() => handleCheckOff(item.id)}
+                      accessibilityRole="checkbox"
+                      accessibilityState={{ checked: item.checked }}
+                    >
+                      {nameBlock}
+                    </Pressable>
+                  ) : (
+                    <View style={styles.itemMain}>
+                      <Text
+                        style={[
+                          styles.cardTitle,
+                          item.checked && styles.checked,
+                          item.urgentOut && !item.checked && styles.urgentOut,
+                        ]}
+                      >
+                        {item.name}
+                      </Text>
+                      <View style={styles.editItemRow}>
+                        {selectedStoreId ? (
+                          <ItemUnitPriceField
+                            familyId={membership.family_id}
+                            storeId={selectedStoreId}
+                            itemName={item.name}
+                            unitCents={unitCents}
+                            onSaved={() => {
+                              syncAndRefresh().catch(() => undefined);
+                            }}
+                          />
+                        ) : (
+                          <Text style={styles.cardMeta}>
+                            Select a store to set prices
+                          </Text>
+                        )}
+                        <Pressable
+                          onPress={() => handleRemoveItem(item.id, item.name)}
+                        >
+                          <Text style={styles.removeLink}>Remove</Text>
+                        </Pressable>
+                      </View>
                     </View>
-                  </View>
-                )}
+                  )}
+                </View>
               </View>
-            </View>
-          );
-        }}
-        ListEmptyComponent={
-          <Text style={styles.empty}>
-            {editing ? 'No items yet — add one above' : 'No items yet — tap Edit to add'}
-          </Text>
-        }
-      />
-      {editing ? (
-        <View style={styles.bottomActions}>
-          <Button title="Delete this list" color="#b00020" onPress={handleDeleteList} />
-        </View>
-      ) : null}
-    </View>
+            );
+          }}
+          ListEmptyComponent={
+            <Text style={styles.empty}>
+              {editing
+                ? 'No items yet — add one above'
+                : 'No items yet — tap Edit to add'}
+            </Text>
+          }
+        />
+        {editing ? (
+          <View style={styles.bottomActions}>
+            <AppButton
+              title="Delete this list"
+              variant="danger"
+              onPress={handleDeleteList}
+            />
+          </View>
+        ) : null}
+      </View>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, padding: 16, paddingTop: 48, gap: 8 },
+  container: { flex: 1, paddingHorizontal: 20, paddingTop: 8, gap: 8 },
   headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
   },
   headerSide: { minWidth: 72 },
-  title: { flex: 1, fontSize: 20, fontWeight: '600', textAlign: 'center' },
-  editButton: { alignSelf: 'flex-end', paddingVertical: 8, paddingHorizontal: 4 },
-  editButtonText: { fontSize: 16, fontWeight: '600', color: '#0066cc' },
-  subtitle: { color: '#555', marginBottom: 4, fontSize: 13 },
-  section: { fontWeight: '600', marginTop: 8 },
-  storeLabel: { fontSize: 16, color: '#222' },
+  title: {
+    flex: 1,
+    fontSize: 20,
+    fontWeight: '600',
+    textAlign: 'center',
+    color: colors.ink,
+  },
+  editButton: {
+    alignSelf: 'flex-end',
+    paddingVertical: 8,
+    paddingHorizontal: 4,
+  },
+  editButtonText: { fontSize: 16, fontWeight: '600', color: colors.accent },
+  subtitle: {
+    color: colors.muted,
+    marginBottom: 4,
+    fontSize: 13,
+    lineHeight: 18,
+  },
+  section: {
+    fontSize: 13,
+    fontWeight: '600',
+    letterSpacing: 0.6,
+    textTransform: 'uppercase',
+    color: colors.muted,
+    marginTop: 8,
+  },
+  storeLabel: { fontSize: 16, color: colors.ink },
   row: { flexDirection: 'row', gap: 8, alignItems: 'center' },
   rowWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   itemsList: { flex: 1 },
@@ -426,54 +497,72 @@ const styles = StyleSheet.create({
   input: {
     flex: 1,
     borderWidth: 1,
-    borderColor: '#ccc',
-    borderRadius: 8,
-    padding: 10,
+    borderColor: colors.line,
+    backgroundColor: colors.surface,
+    borderRadius: 12,
+    padding: 12,
+    fontSize: 16,
+    color: colors.ink,
   },
   priceInput: {
-    width: 72,
+    width: 80,
     borderWidth: 1,
-    borderColor: '#ccc',
-    borderRadius: 8,
+    borderColor: colors.line,
+    backgroundColor: colors.bg,
+    borderRadius: 10,
     paddingVertical: 6,
     paddingHorizontal: 8,
     fontSize: 14,
+    color: colors.ink,
   },
   chipRow: { flexDirection: 'row', alignItems: 'center', gap: 2 },
   chip: {
     paddingHorizontal: 12,
     paddingVertical: 8,
-    backgroundColor: '#eee',
-    borderRadius: 16,
+    backgroundColor: colors.surface,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: colors.line,
   },
-  chipActive: { backgroundColor: '#cde8ff' },
+  chipActive: {
+    backgroundColor: colors.accentSoft,
+    borderColor: colors.accent,
+  },
   chipRemove: {
     width: 28,
     height: 28,
     borderRadius: 14,
-    backgroundColor: '#fcc',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  chipRemoveText: { fontSize: 18, fontWeight: '700', color: '#900' },
-  estimate: { fontSize: 16, fontWeight: '500' },
+  chipRemoveText: { fontSize: 18, fontWeight: '600', color: colors.muted },
+  estimate: { fontSize: 18, fontWeight: '600', color: colors.ink },
   card: {
     padding: 12,
-    backgroundColor: '#f4f4f4',
-    borderRadius: 8,
+    backgroundColor: colors.surface,
+    borderRadius: 16,
     marginVertical: 4,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.line,
   },
   itemRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   qtyButton: {
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: '#ddd',
+    backgroundColor: colors.bg,
+    borderWidth: 1,
+    borderColor: colors.line,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  qtyButtonText: { fontSize: 18, fontWeight: '600' },
-  qtyValue: { minWidth: 24, textAlign: 'center', fontWeight: '600' },
+  qtyButtonText: { fontSize: 18, fontWeight: '600', color: colors.ink },
+  qtyValue: {
+    minWidth: 24,
+    textAlign: 'center',
+    fontWeight: '600',
+    color: colors.ink,
+  },
   itemMain: { flex: 1 },
   editItemRow: {
     flexDirection: 'row',
@@ -482,10 +571,10 @@ const styles = StyleSheet.create({
     marginTop: 6,
     flexWrap: 'wrap',
   },
-  removeLink: { color: '#b00020', fontWeight: '600' },
-  cardTitle: { fontSize: 16 },
-  cardMeta: { fontSize: 13, color: '#555', marginTop: 2 },
-  checked: { textDecorationLine: 'line-through', color: '#666' },
-  urgentOut: { color: '#b00020', fontWeight: '600' },
-  empty: { textAlign: 'center', color: '#888', marginTop: 16 },
+  removeLink: { color: colors.danger, fontWeight: '600' },
+  cardTitle: { fontSize: 16, color: colors.ink },
+  cardMeta: { fontSize: 13, color: colors.muted, marginTop: 2 },
+  checked: { textDecorationLine: 'line-through', color: colors.muted },
+  urgentOut: { color: colors.danger, fontWeight: '600' },
+  empty: { textAlign: 'center', color: colors.muted, marginTop: 16 },
 });

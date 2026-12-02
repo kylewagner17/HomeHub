@@ -391,6 +391,14 @@ Order emphasizes **foundation → auth/family → vertical slices**; mobile and 
 
 **Acceptance:** Per wave checklist in Phase 2 project instructions.
 
+**Status (Wave 1):** Implemented. See [ADR-009](adr/009-planning-m7-wave1.md). Checklists, assignable tasks (`assigned_by` / `assigned_to`), grocery-style check-off via API toggle.
+
+**Status (Wave 2):** Implemented. See [ADR-010](adr/010-planning-m7-wave2.md). Kanban boards with default columns; tasks stay on `planning_tasks` via `column_id`. Admins see every card; members see and move cards assigned to them. Dashboard: admin Planning, member Your boards.
+
+**Follow-up:** See [ADR-011](adr/011-planning-assignee-recurrence-history.md). Each family has a Main board. Tasks default to the current user, or to everyone. Recurrence is a single dropdown. Completions keep who assigned the task, who finished it, and when.
+
+**Status (Wave 3):** Implemented. See [ADR-012](adr/012-planning-m7-wave3.md). Tasks can carry a due date. Milestones require one and project onto the calendar without changing other events. Admins see every milestone; members see their own and family-wide ones.
+
 ### M8 — Hardening
 
 - Backup/restore runbook tested; push failure handling; sync stress on slow LAN.

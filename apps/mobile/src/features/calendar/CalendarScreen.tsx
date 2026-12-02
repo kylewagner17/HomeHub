@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Alert,
-  Button,
   FlatList,
   Modal,
   Pressable,
@@ -18,6 +17,11 @@ import type {
   CalendarVisibility,
   FamilyMembershipSummary,
 } from '@homehub/shared';
+
+import { AppButton } from '../../components/AppButton';
+import { Screen } from '../../components/Screen';
+import { ScreenHeader } from '../../components/ScreenHeader';
+import { colors } from '../../components/theme';
 
 import {
   createCalendarEvent,
@@ -67,10 +71,12 @@ export function CalendarScreen({ membership, onBack }: Props) {
   const [visibility, setVisibility] = useState<CalendarVisibility>('family');
   const [googleConnected, setGoogleConnected] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
-  const [uiPrefs, setUiPrefs] = useState<CalendarUiPrefs>(() => getCalendarUiPrefs(membership.family_id));
-  const [kindOverrides, setKindOverrides] = useState<Record<string, CalendarEventKind>>(() =>
-    getKindOverrides(),
+  const [uiPrefs, setUiPrefs] = useState<CalendarUiPrefs>(() =>
+    getCalendarUiPrefs(membership.family_id),
   );
+  const [kindOverrides, setKindOverrides] = useState<
+    Record<string, CalendarEventKind>
+  >(() => getKindOverrides());
   const [editorKind, setEditorKind] = useState<CalendarEventKind>('event');
 
   const refreshDisplayPrefs = useCallback(() => {
@@ -85,7 +91,11 @@ export function CalendarScreen({ membership, onBack }: Props) {
   }, [anchor]);
 
   const reload = useCallback(async () => {
-    const list = await fetchCalendarEvents(membership.family_id, range.start, range.end);
+    const list = await fetchCalendarEvents(
+      membership.family_id,
+      range.start,
+      range.end,
+    );
     setEvents(list);
   }, [membership.family_id, range.end, range.start]);
 
@@ -122,7 +132,8 @@ export function CalendarScreen({ membership, onBack }: Props) {
 
   const listData = useMemo(() => {
     return [...events].sort(
-      (a, b) => new Date(a.starts_at).getTime() - new Date(b.starts_at).getTime(),
+      (a, b) =>
+        new Date(a.starts_at).getTime() - new Date(b.starts_at).getTime(),
     );
   }, [events]);
 
@@ -208,11 +219,17 @@ export function CalendarScreen({ membership, onBack }: Props) {
       return;
     }
     try {
-      const result = await importCalendarGoogle(membership.family_id, range.start, range.end);
+      const result = await importCalendarGoogle(
+        membership.family_id,
+        range.start,
+        range.end,
+      );
       Alert.alert(
         'Google import',
         `Added ${result.imported}, skipped ${result.skipped_duplicates} duplicates.\n\n` +
-          `Range: ${monthLabel(anchor)} only. Includes checked calendars in Google (not Tasks). ` +
+          `Range: ${monthLabel(
+            anchor,
+          )} only. Includes checked calendars in Google (not Tasks). ` +
           'Re-import other months with Prev/Next first.',
       );
       await reload();
@@ -228,228 +245,378 @@ export function CalendarScreen({ membership, onBack }: Props) {
   const grid = buildMonthGrid(anchor);
 
   return (
-    <View style={styles.container}>
-      <View style={styles.header}>
-        <Button title="Back" onPress={onBack} />
-        <Text style={styles.heading}>Calendar</Text>
-        <Pressable
-          accessibilityLabel="Calendar display settings"
-          onPress={() => setShowSettings(true)}
-          style={styles.gearButton}>
-          <Text style={styles.gearIcon}>⚙</Text>
-        </Pressable>
-      </View>
-      <View style={styles.toggleRow}>
-        <Pressable
-          style={[styles.toggle, viewMode === 'month' && styles.toggleActive]}
-          onPress={() => setViewMode('month')}>
-          <Text>Month</Text>
-        </Pressable>
-        <Pressable
-          style={[styles.toggle, viewMode === 'list' && styles.toggleActive]}
-          onPress={() => setViewMode('list')}>
-          <Text>List</Text>
-        </Pressable>
-      </View>
-      <View style={styles.navRow}>
-        <Button
-          title="Prev"
-          onPress={() =>
-            setAnchor(prev => new Date(prev.getFullYear(), prev.getMonth() - 1, 1))
+    <Screen>
+      <View style={styles.container}>
+        <ScreenHeader
+          title="Calendar"
+          onBack={onBack}
+          trailing={
+            <Pressable
+              accessibilityLabel="Calendar display settings"
+              onPress={() => setShowSettings(true)}
+              style={styles.gearButton}
+            >
+              <Text style={styles.gearIcon}>⚙</Text>
+            </Pressable>
           }
         />
-        <Text style={styles.monthLabel}>{monthLabel(anchor)}</Text>
-        <Button
-          title="Next"
-          onPress={() =>
-            setAnchor(prev => new Date(prev.getFullYear(), prev.getMonth() + 1, 1))
-          }
-        />
-      </View>
-      {loading ? (
-        <Text style={styles.meta}>Loading…</Text>
-      ) : viewMode === 'month' ? (
-        <ScrollView>
-          <View style={styles.weekRow}>
-            {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(d => (
-              <Text key={d} style={styles.weekDay}>
-                {d}
-              </Text>
-            ))}
-          </View>
-          <View style={styles.grid}>
-            {grid.map(cell => {
-              const dayList = eventsByDay.get(cell.isoDate) ?? [];
-              const selected = cell.isoDate === selectedDay;
-              return (
-                <Pressable
-                  key={cell.isoDate}
-                  style={[
-                    styles.cell,
-                    !cell.inCurrentMonth && styles.cellMuted,
-                    selected && styles.cellSelected,
-                  ]}
-                  onPress={() => setSelectedDay(cell.isoDate)}>
-                  <Text style={styles.cellDay}>{cell.date.getDate()}</Text>
-                  <View style={styles.dotRow}>
-                    {dayList.slice(0, 3).map(ev => {
-                      const { color } = displayForEvent(ev, uiPrefs, kindOverrides);
-                      return (
-                        <View key={ev.id} style={[styles.dot, { backgroundColor: color }]} />
-                      );
-                    })}
-                  </View>
-                </Pressable>
-              );
-            })}
-          </View>
-          <Text style={styles.sectionTitle}>{selectedDay}</Text>
-          {dayEvents.map(ev => (
-            <Pressable key={ev.id} style={styles.eventCard} onPress={() => openEdit(ev)}>
-              {renderEventTitle(ev)}
-              <Text style={styles.eventMeta}>
-                {new Date(ev.starts_at).toLocaleString()} · {ev.visibility}
-              </Text>
-              <Button title="Delete" onPress={() => removeEvent(ev.id)} />
-            </Pressable>
-          ))}
-        </ScrollView>
-      ) : (
-        <FlatList
-          data={listData}
-          keyExtractor={item => item.id}
-          renderItem={({ item }) => (
-            <Pressable style={styles.eventCard} onPress={() => openEdit(item)}>
-              {renderEventTitle(item)}
-              <Text style={styles.eventMeta}>{new Date(item.starts_at).toLocaleString()}</Text>
-            </Pressable>
-          )}
-          ListEmptyComponent={<Text style={styles.meta}>No events this month</Text>}
-        />
-      )}
-      <View style={styles.actions}>
-        <Button title="Add event" onPress={openCreate} />
-        <Button title="Import .ics" onPress={() => setShowImport(true)} />
-        <Button title="Import Google" onPress={() => runGoogleImport()} />
-      </View>
-
-      <Modal visible={showEditor} animationType="slide">
-        <View style={styles.modal}>
-          <Text style={styles.heading}>{editId ? 'Edit event' : 'New event'}</Text>
-          <TextInput
-            style={styles.input}
-            placeholder="Title"
-            value={title}
-            onChangeText={setTitle}
+        <View style={styles.toggleRow}>
+          <Pressable
+            style={[styles.toggle, viewMode === 'month' && styles.toggleActive]}
+            onPress={() => setViewMode('month')}
+          >
+            <Text
+              style={[
+                styles.toggleText,
+                viewMode === 'month' && styles.toggleTextActive,
+              ]}
+            >
+              Month
+            </Text>
+          </Pressable>
+          <Pressable
+            style={[styles.toggle, viewMode === 'list' && styles.toggleActive]}
+            onPress={() => setViewMode('list')}
+          >
+            <Text
+              style={[
+                styles.toggleText,
+                viewMode === 'list' && styles.toggleTextActive,
+              ]}
+            >
+              List
+            </Text>
+          </Pressable>
+        </View>
+        <View style={styles.navRow}>
+          <AppButton
+            title="Previous"
+            variant="ghost"
+            compact
+            onPress={() =>
+              setAnchor(
+                prev => new Date(prev.getFullYear(), prev.getMonth() - 1, 1),
+              )
+            }
           />
-          <Text style={styles.meta}>Date: {selectedDay}</Text>
-          <View style={styles.toggleRow}>
-            {(['family', 'personal'] as CalendarVisibility[]).map(v => (
+          <Text style={styles.monthLabel}>{monthLabel(anchor)}</Text>
+          <AppButton
+            title="Next"
+            variant="ghost"
+            compact
+            onPress={() =>
+              setAnchor(
+                prev => new Date(prev.getFullYear(), prev.getMonth() + 1, 1),
+              )
+            }
+          />
+        </View>
+        {loading ? (
+          <Text style={styles.meta}>Loading…</Text>
+        ) : viewMode === 'month' ? (
+          <ScrollView>
+            <View style={styles.weekRow}>
+              {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(d => (
+                <Text key={d} style={styles.weekDay}>
+                  {d}
+                </Text>
+              ))}
+            </View>
+            <View style={styles.grid}>
+              {grid.map(cell => {
+                const dayList = eventsByDay.get(cell.isoDate) ?? [];
+                const selected = cell.isoDate === selectedDay;
+                return (
+                  <Pressable
+                    key={cell.isoDate}
+                    style={[
+                      styles.cell,
+                      !cell.inCurrentMonth && styles.cellMuted,
+                      selected && styles.cellSelected,
+                    ]}
+                    onPress={() => setSelectedDay(cell.isoDate)}
+                  >
+                    <Text style={styles.cellDay}>{cell.date.getDate()}</Text>
+                    <View style={styles.dotRow}>
+                      {dayList.slice(0, 3).map(ev => {
+                        const { color } = displayForEvent(
+                          ev,
+                          uiPrefs,
+                          kindOverrides,
+                        );
+                        return (
+                          <View
+                            key={ev.id}
+                            style={[styles.dot, { backgroundColor: color }]}
+                          />
+                        );
+                      })}
+                    </View>
+                  </Pressable>
+                );
+              })}
+            </View>
+            <Text style={styles.sectionTitle}>{selectedDay}</Text>
+            {dayEvents.map(ev => (
               <Pressable
-                key={v}
-                style={[styles.toggle, visibility === v && styles.toggleActive]}
-                onPress={() => setVisibility(v)}>
-                <Text>{v}</Text>
+                key={ev.id}
+                style={styles.eventCard}
+                onPress={() => openEdit(ev)}
+              >
+                {renderEventTitle(ev)}
+                <Text style={styles.eventMeta}>
+                  {new Date(ev.starts_at).toLocaleString()} · {ev.visibility}
+                </Text>
+                <AppButton
+                  title="Delete"
+                  variant="danger"
+                  compact
+                  onPress={() => removeEvent(ev.id)}
+                />
               </Pressable>
             ))}
-          </View>
-          <Text style={styles.meta}>Event type (symbol)</Text>
-          <View style={styles.toggleRow}>
-            {CALENDAR_KINDS.map(k => (
+          </ScrollView>
+        ) : (
+          <FlatList
+            data={listData}
+            keyExtractor={item => item.id}
+            renderItem={({ item }) => (
               <Pressable
-                key={k}
-                style={[styles.toggle, editorKind === k && styles.toggleActive]}
-                onPress={() => setEditorKind(k)}>
-                <Text>
-                  {uiPrefs.kindSymbols[k]} {k}
+                style={styles.eventCard}
+                onPress={() => openEdit(item)}
+              >
+                {renderEventTitle(item)}
+                <Text style={styles.eventMeta}>
+                  {new Date(item.starts_at).toLocaleString()}
                 </Text>
               </Pressable>
-            ))}
-          </View>
-          <Button title="Save" onPress={() => saveEvent().catch(() => undefined)} />
-          <Button title="Cancel" onPress={() => setShowEditor(false)} />
-        </View>
-      </Modal>
-
-      <Modal visible={showImport} animationType="slide">
-        <View style={styles.modal}>
-          <Text style={styles.heading}>Import iCalendar (.ics)</Text>
-          <Text style={styles.meta}>
-            Apple Calendar: File → Export → paste contents. Existing HomeHub events are never
-            overwritten; duplicates are skipped.
-          </Text>
-          <TextInput
-            style={[styles.input, styles.icsInput]}
-            multiline
-            placeholder="Paste .ics text"
-            value={icsText}
-            onChangeText={setIcsText}
+            )}
+            ListEmptyComponent={
+              <Text style={styles.meta}>No events this month</Text>
+            }
           />
-          <Button title="Import" onPress={() => runIcalImport().catch(() => undefined)} />
-          <Button title="Close" onPress={() => setShowImport(false)} />
+        )}
+        <View style={styles.actions}>
+          <AppButton title="Add event" onPress={openCreate} />
+          <AppButton
+            title="Import .ics"
+            variant="secondary"
+            onPress={() => setShowImport(true)}
+          />
+          <AppButton
+            title="Import Google"
+            variant="secondary"
+            onPress={() => runGoogleImport()}
+          />
         </View>
-      </Modal>
 
-      <CalendarSettingsModal
-        visible={showSettings}
-        familyId={membership.family_id}
-        onClose={() => setShowSettings(false)}
-        onSaved={refreshDisplayPrefs}
-      />
-    </View>
+        <Modal visible={showEditor} animationType="slide">
+          <Screen>
+            <View style={styles.modal}>
+              <Text style={styles.heading}>
+                {editId ? 'Edit event' : 'New event'}
+              </Text>
+              <TextInput
+                style={styles.input}
+                placeholder="Title"
+                placeholderTextColor={colors.placeholder}
+                value={title}
+                onChangeText={setTitle}
+              />
+              <Text style={styles.meta}>Date: {selectedDay}</Text>
+              <View style={styles.toggleRow}>
+                {(['family', 'personal'] as CalendarVisibility[]).map(v => (
+                  <Pressable
+                    key={v}
+                    style={[
+                      styles.toggle,
+                      visibility === v && styles.toggleActive,
+                    ]}
+                    onPress={() => setVisibility(v)}
+                  >
+                    <Text
+                      style={[
+                        styles.toggleText,
+                        visibility === v && styles.toggleTextActive,
+                      ]}
+                    >
+                      {v === 'family' ? 'Family' : 'Personal'}
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
+              <Text style={styles.meta}>Event type</Text>
+              <View style={styles.toggleRow}>
+                {CALENDAR_KINDS.map(k => (
+                  <Pressable
+                    key={k}
+                    style={[
+                      styles.toggle,
+                      editorKind === k && styles.toggleActive,
+                    ]}
+                    onPress={() => setEditorKind(k)}
+                  >
+                    <Text
+                      style={[
+                        styles.toggleText,
+                        editorKind === k && styles.toggleTextActive,
+                      ]}
+                    >
+                      {uiPrefs.kindSymbols[k]} {k}
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
+              <AppButton
+                title="Save"
+                onPress={() => saveEvent().catch(() => undefined)}
+              />
+              <AppButton
+                title="Cancel"
+                variant="ghost"
+                onPress={() => setShowEditor(false)}
+              />
+            </View>
+          </Screen>
+        </Modal>
+
+        <Modal visible={showImport} animationType="slide">
+          <Screen>
+            <View style={styles.modal}>
+              <Text style={styles.heading}>Import iCalendar (.ics)</Text>
+              <Text style={styles.meta}>
+                Apple Calendar: File → Export → paste contents. Existing HomeHub
+                events are never overwritten; duplicates are skipped.
+              </Text>
+              <TextInput
+                style={[styles.input, styles.icsInput]}
+                multiline
+                placeholder="Paste .ics text"
+                placeholderTextColor={colors.placeholder}
+                value={icsText}
+                onChangeText={setIcsText}
+              />
+              <AppButton
+                title="Import"
+                onPress={() => runIcalImport().catch(() => undefined)}
+              />
+              <AppButton
+                title="Close"
+                variant="ghost"
+                onPress={() => setShowImport(false)}
+              />
+            </View>
+          </Screen>
+        </Modal>
+
+        <CalendarSettingsModal
+          visible={showSettings}
+          familyId={membership.family_id}
+          onClose={() => setShowSettings(false)}
+          onSaved={refreshDisplayPrefs}
+        />
+      </View>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, paddingTop: 48, paddingHorizontal: 12 },
-  header: {
+  container: { flex: 1, paddingTop: 8, paddingHorizontal: 16 },
+  heading: {
+    fontSize: 22,
+    fontWeight: '600',
+    color: colors.ink,
+    marginBottom: 8,
+  },
+  gearButton: {
+    width: 64,
+    height: 40,
+    alignItems: 'flex-end',
+    justifyContent: 'center',
+  },
+  gearIcon: { fontSize: 20, color: colors.ink },
+  toggleRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginBottom: 8,
+  },
+  toggle: {
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    backgroundColor: colors.surface,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: colors.line,
+  },
+  toggleActive: {
+    backgroundColor: colors.accentSoft,
+    borderColor: colors.accent,
+  },
+  toggleText: {
+    color: colors.ink,
+    fontSize: 14,
+    fontWeight: '500',
+    textTransform: 'capitalize',
+  },
+  toggleTextActive: { color: colors.accent, fontWeight: '600' },
+  navRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 8,
   },
-  heading: { fontSize: 20, fontWeight: '600', flex: 1, marginLeft: 8 },
-  gearButton: { padding: 8 },
-  gearIcon: { fontSize: 22 },
-  toggleRow: { flexDirection: 'row', gap: 8, marginBottom: 8 },
-  toggle: { paddingHorizontal: 12, paddingVertical: 6, backgroundColor: '#eee', borderRadius: 6 },
-  toggleActive: { backgroundColor: '#cce5ff' },
-  navRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  monthLabel: { fontSize: 16, fontWeight: '500' },
+  monthLabel: { fontSize: 16, fontWeight: '600', color: colors.ink },
   weekRow: { flexDirection: 'row', marginTop: 8 },
-  weekDay: { flex: 1, textAlign: 'center', fontSize: 11, color: '#666' },
+  weekDay: {
+    flex: 1,
+    textAlign: 'center',
+    fontSize: 11,
+    color: colors.muted,
+    fontWeight: '600',
+  },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
   cell: {
     width: `${100 / 7}%`,
     aspectRatio: 1,
     borderWidth: StyleSheet.hairlineWidth,
-    borderColor: '#ddd',
+    borderColor: colors.line,
     alignItems: 'center',
     justifyContent: 'center',
+    backgroundColor: colors.surface,
   },
-  cellMuted: { backgroundColor: '#fafafa' },
-  cellSelected: { backgroundColor: '#e8f4ff' },
-  cellDay: { fontSize: 14 },
+  cellMuted: { backgroundColor: colors.bg },
+  cellSelected: { backgroundColor: colors.accentSoft },
+  cellDay: { fontSize: 14, color: colors.ink },
   dotRow: { flexDirection: 'row', gap: 2, marginTop: 2 },
   dot: { width: 6, height: 6, borderRadius: 3 },
-  sectionTitle: { marginTop: 12, fontWeight: '600' },
+  sectionTitle: { marginTop: 12, fontWeight: '600', color: colors.ink },
   eventCard: {
-    padding: 12,
-    backgroundColor: '#f4f4f4',
-    borderRadius: 8,
+    padding: 14,
+    backgroundColor: colors.surface,
+    borderRadius: 16,
     marginVertical: 4,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.line,
   },
-  eventTitle: { fontSize: 16, fontWeight: '500' },
-  eventMeta: { fontSize: 12, color: '#666', marginTop: 4 },
-  meta: { color: '#666', marginVertical: 8 },
+  eventTitle: { fontSize: 16, fontWeight: '600' },
+  eventMeta: {
+    fontSize: 13,
+    color: colors.muted,
+    marginTop: 4,
+    marginBottom: 4,
+  },
+  meta: { color: colors.muted, marginVertical: 8, lineHeight: 20 },
   actions: { gap: 8, marginVertical: 12 },
-  modal: { flex: 1, padding: 24, paddingTop: 48 },
+  modal: { flex: 1, padding: 20, gap: 8 },
   input: {
     borderWidth: 1,
-    borderColor: '#ccc',
-    borderRadius: 8,
-    padding: 10,
+    borderColor: colors.line,
+    backgroundColor: colors.surface,
+    borderRadius: 12,
+    padding: 12,
     marginVertical: 8,
+    fontSize: 16,
+    color: colors.ink,
   },
   icsInput: { minHeight: 160, textAlignVertical: 'top' },
 });

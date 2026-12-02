@@ -13,6 +13,7 @@ from homehub.modules.families.schemas import (
     UpdateMemberRoleRequest,
 )
 from homehub.modules.families.service import FamiliesService
+from homehub.modules.planning.service import build_planning_service
 
 router = APIRouter(prefix="/families", tags=["families"])
 
@@ -24,6 +25,8 @@ def _families_service(db: DbSession) -> FamiliesService:
 @router.post("", response_model=FamilyResponse)
 def create_family(body: CreateFamilyRequest, user: CurrentUser, db: DbSession) -> FamilyResponse:
     result = _families_service(db).create_family(user, body)
+    # Each family starts with a Main planning board (ADR-011).
+    build_planning_service(db).ensure_main_board(result.id, user.id)
     db.commit()
     return result
 

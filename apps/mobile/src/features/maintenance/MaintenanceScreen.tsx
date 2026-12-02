@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Alert,
-  Button,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -17,6 +16,11 @@ import type {
   MaintenanceItemKind,
   StockStatus,
 } from '@homehub/shared';
+
+import { AppButton } from '../../components/AppButton';
+import { Screen } from '../../components/Screen';
+import { ScreenHeader } from '../../components/ScreenHeader';
+import { colors } from '../../components/theme';
 
 import {
   completeMaintenanceItem,
@@ -43,7 +47,11 @@ const HOME_KINDS: MaintenanceItemKind[] = [
   'generic_home',
 ];
 
-const AUTO_KINDS: MaintenanceItemKind[] = ['oil_change', 'tire_rotation', 'generic_auto'];
+const AUTO_KINDS: MaintenanceItemKind[] = [
+  'oil_change',
+  'tire_rotation',
+  'generic_auto',
+];
 
 const KIND_LABELS: Record<MaintenanceItemKind, string> = {
   hvac_filter: 'HVAC filter',
@@ -247,209 +255,325 @@ export function MaintenanceScreen({ membership, onBack }: Props) {
 
   if (loading) {
     return (
-      <View style={styles.container}>
-        <Text>Loading maintenance…</Text>
-      </View>
+      <Screen>
+        <View style={styles.content}>
+          <Text style={styles.muted}>Loading maintenance…</Text>
+        </View>
+      </Screen>
     );
   }
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      <View style={styles.header}>
-        <Button title="Back" onPress={onBack} />
-        <Text style={styles.title}>Maintenance</Text>
-      </View>
-      <View style={styles.tabRow}>
-        {(['home', 'auto', 'items'] as MaintenanceCategory[]).map(option => (
-          <Pressable
-            key={option}
-            style={[styles.tab, tab === option && styles.tabActive]}
-            onPress={() => setTab(option)}>
-            <Text style={styles.tabText}>
-              {option === 'home' ? 'Home' : option === 'auto' ? 'Auto' : 'Items'}
-            </Text>
-          </Pressable>
-        ))}
-      </View>
+    <Screen>
+      <ScrollView
+        style={styles.container}
+        contentContainerStyle={styles.content}
+      >
+        <ScreenHeader title="Maintenance" onBack={onBack} />
+        <View style={styles.tabRow}>
+          {(['home', 'auto', 'items'] as MaintenanceCategory[]).map(option => (
+            <Pressable
+              key={option}
+              style={[styles.tab, tab === option && styles.tabActive]}
+              onPress={() => setTab(option)}
+            >
+              <Text
+                style={[styles.tabText, tab === option && styles.tabTextActive]}
+              >
+                {option === 'home'
+                  ? 'Home'
+                  : option === 'auto'
+                  ? 'Auto'
+                  : 'Items'}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
 
-      <Text style={styles.section}>
-        {tab === 'items' ? 'Add household item' : `Add ${tab} maintenance`}
-      </Text>
-      <TextInput style={styles.input} placeholder="Title" value={title} onChangeText={setTitle} />
-      {tab !== 'items' ? (
-        <>
-          <Text style={styles.label}>Type</Text>
-          <View style={styles.chipRow}>
-            {kinds.map(kind => (
-              <Pressable
-                key={kind}
-                style={[styles.chip, itemKind === kind && styles.chipActive]}
-                onPress={() => setItemKind(kind)}>
-                <Text style={styles.chipText}>{KIND_LABELS[kind]}</Text>
-              </Pressable>
-            ))}
-          </View>
-          {tab === 'auto' ? (
+        <Text style={styles.section}>
+          {tab === 'items' ? 'Add household item' : `Add ${tab} maintenance`}
+        </Text>
+        <TextInput
+          style={styles.input}
+          placeholder="Title"
+          placeholderTextColor={colors.placeholder}
+          value={title}
+          onChangeText={setTitle}
+        />
+        {tab !== 'items' ? (
+          <>
+            <Text style={styles.label}>Type</Text>
+            <View style={styles.chipRow}>
+              {kinds.map(kind => (
+                <Pressable
+                  key={kind}
+                  style={[styles.chip, itemKind === kind && styles.chipActive]}
+                  onPress={() => setItemKind(kind)}
+                >
+                  <Text
+                    style={[
+                      styles.chipText,
+                      itemKind === kind && styles.chipTextActive,
+                    ]}
+                  >
+                    {KIND_LABELS[kind]}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+            {tab === 'auto' ? (
+              <TextInput
+                style={styles.input}
+                placeholder="Interval miles (optional)"
+                placeholderTextColor={colors.placeholder}
+                value={intervalMiles}
+                onChangeText={setIntervalMiles}
+                keyboardType="number-pad"
+              />
+            ) : null}
             <TextInput
               style={styles.input}
-              placeholder="Interval miles (optional)"
-              value={intervalMiles}
-              onChangeText={setIntervalMiles}
-              keyboardType="number-pad"
+              placeholder="Due by date (YYYY-MM-DD)"
+              placeholderTextColor={colors.placeholder}
+              value={nextDueDate}
+              onChangeText={setNextDueDate}
+              autoCapitalize="none"
             />
-          ) : null}
-          <TextInput
-            style={styles.input}
-            placeholder="Due by date (YYYY-MM-DD)"
-            value={nextDueDate}
-            onChangeText={setNextDueDate}
-            autoCapitalize="none"
-          />
-        </>
-      ) : null}
-      {formError ? <Text style={styles.error}>{formError}</Text> : null}
-      <Button title="Add item" onPress={() => onAdd().catch(() => undefined)} />
+          </>
+        ) : null}
+        {formError ? <Text style={styles.error}>{formError}</Text> : null}
+        <AppButton
+          title="Add item"
+          onPress={() => onAdd().catch(() => undefined)}
+        />
 
-      <Text style={styles.section}>Active items</Text>
-      {items.length === 0 ? <Text style={styles.muted}>No items yet.</Text> : null}
-      {items.map(item => (
-        <View key={item.id} style={styles.card}>
-          <Text style={styles.cardTitle}>
-            {item.title}
-            {tab !== 'items' ? ` · ${KIND_LABELS[item.item_kind]}` : ''}
-          </Text>
-          {tab === 'items' ? (
-            <>
-              <Text style={styles.cardMeta}>
-                Stock: {item.stock_status ? STOCK_LABELS[item.stock_status] : 'In stock'}
-              </Text>
-              <View style={styles.stockRow}>
-                {(['in_stock', 'low', 'out'] as StockStatus[]).map(status => (
-                  <Pressable
-                    key={status}
-                    style={[styles.chip, item.stock_status === status && styles.chipActive]}
-                    onPress={() => onStockChange(item, status).catch(() => undefined)}>
-                    <Text style={styles.chipText}>{STOCK_LABELS[status]}</Text>
-                  </Pressable>
-                ))}
-              </View>
-              <Text style={styles.cardMeta}>
-                Low adds this item to every grocery list; Out shows it in red on lists.
-              </Text>
-            </>
-          ) : (
-            <>
-              <Text style={styles.cardMeta}>
-                {item.next_due_at
-                  ? `Due ${formatReminderDateTime(item.next_due_at)}`
-                  : 'No due date set'}
-                {item.next_due_mileage != null ? ` · ${item.next_due_mileage.toLocaleString()} mi` : ''}
-                {item.overdue ? ' · OVERDUE' : ''}
-              </Text>
-              {item.last_completed_at ? (
+        <Text style={styles.section}>Active items</Text>
+        {items.length === 0 ? (
+          <Text style={styles.muted}>No items yet.</Text>
+        ) : null}
+        {items.map(item => (
+          <View key={item.id} style={styles.card}>
+            <Text style={styles.cardTitle}>
+              {item.title}
+              {tab !== 'items' ? ` · ${KIND_LABELS[item.item_kind]}` : ''}
+            </Text>
+            {tab === 'items' ? (
+              <>
                 <Text style={styles.cardMeta}>
-                  Last done {formatReminderDateTime(item.last_completed_at)}
+                  Stock:{' '}
+                  {item.stock_status
+                    ? STOCK_LABELS[item.stock_status]
+                    : 'In stock'}
                 </Text>
-              ) : null}
-              {completeItemId === item.id ? (
-                <View style={styles.completeBox}>
-                  <TextInput
-                    style={styles.input}
-                    placeholder="Odometer"
-                    value={completeMileage}
-                    onChangeText={setCompleteMileage}
-                    keyboardType="number-pad"
-                  />
-                  <TextInput
-                    style={styles.input}
-                    placeholder="Next due (YYYY-MM-DD)"
-                    value={completeNextDueDate}
-                    onChangeText={setCompleteNextDueDate}
-                    autoCapitalize="none"
-                  />
-                  <View style={styles.cardActions}>
-                    <Button title="Save" onPress={() => submitAutoComplete(item).catch(() => undefined)} />
-                    <Button title="Cancel" onPress={() => setCompleteItemId(null)} />
-                  </View>
+                <View style={styles.stockRow}>
+                  {(['in_stock', 'low', 'out'] as StockStatus[]).map(status => (
+                    <Pressable
+                      key={status}
+                      style={[
+                        styles.chip,
+                        item.stock_status === status && styles.chipActive,
+                      ]}
+                      onPress={() =>
+                        onStockChange(item, status).catch(() => undefined)
+                      }
+                    >
+                      <Text
+                        style={[
+                          styles.chipText,
+                          item.stock_status === status && styles.chipTextActive,
+                        ]}
+                      >
+                        {STOCK_LABELS[status]}
+                      </Text>
+                    </Pressable>
+                  ))}
                 </View>
-              ) : (
-                <View style={styles.completeBox}>
-                  {item.category === 'home' ? (
+                <Text style={styles.cardMeta}>
+                  Low adds this item to every grocery list; Out shows it in red
+                  on lists.
+                </Text>
+              </>
+            ) : (
+              <>
+                <Text style={styles.cardMeta}>
+                  {item.next_due_at
+                    ? `Due ${formatReminderDateTime(item.next_due_at)}`
+                    : 'No due date set'}
+                  {item.next_due_mileage != null
+                    ? ` · ${item.next_due_mileage.toLocaleString()} mi`
+                    : ''}
+                  {item.overdue ? ' · Overdue' : ''}
+                </Text>
+                {item.last_completed_at ? (
+                  <Text style={styles.cardMeta}>
+                    Last done {formatReminderDateTime(item.last_completed_at)}
+                  </Text>
+                ) : null}
+                {completeItemId === item.id ? (
+                  <View style={styles.completeBox}>
                     <TextInput
                       style={styles.input}
-                      placeholder="Next due after complete (YYYY-MM-DD)"
+                      placeholder="Odometer"
+                      placeholderTextColor={colors.placeholder}
+                      value={completeMileage}
+                      onChangeText={setCompleteMileage}
+                      keyboardType="number-pad"
+                    />
+                    <TextInput
+                      style={styles.input}
+                      placeholder="Next due (YYYY-MM-DD)"
+                      placeholderTextColor={colors.placeholder}
                       value={completeNextDueDate}
                       onChangeText={setCompleteNextDueDate}
                       autoCapitalize="none"
                     />
-                  ) : null}
-                  <View style={styles.cardActions}>
-                    <Button title="Complete" onPress={() => onComplete(item).catch(() => undefined)} />
-                    <Button
-                      title="Delete"
-                      onPress={() =>
-                        deleteMaintenanceItem(membership.family_id, item.id)
-                          .then(reload)
-                          .catch(() => undefined)
-                      }
-                    />
+                    <View style={styles.cardActions}>
+                      <AppButton
+                        title="Save"
+                        compact
+                        onPress={() =>
+                          submitAutoComplete(item).catch(() => undefined)
+                        }
+                      />
+                      <AppButton
+                        title="Cancel"
+                        variant="ghost"
+                        compact
+                        onPress={() => setCompleteItemId(null)}
+                      />
+                    </View>
                   </View>
-                </View>
-              )}
-            </>
-          )}
-          {tab === 'items' ? (
-            <Button
-              title="Delete"
-              onPress={() =>
-                deleteMaintenanceItem(membership.family_id, item.id)
-                  .then(reload)
-                  .catch(() => undefined)
-              }
-            />
-          ) : null}
-        </View>
-      ))}
+                ) : (
+                  <View style={styles.completeBox}>
+                    {item.category === 'home' ? (
+                      <TextInput
+                        style={styles.input}
+                        placeholder="Next due after complete (YYYY-MM-DD)"
+                        placeholderTextColor={colors.placeholder}
+                        value={completeNextDueDate}
+                        onChangeText={setCompleteNextDueDate}
+                        autoCapitalize="none"
+                      />
+                    ) : null}
+                    <View style={styles.cardActions}>
+                      <AppButton
+                        title="Complete"
+                        compact
+                        onPress={() => onComplete(item).catch(() => undefined)}
+                      />
+                      <AppButton
+                        title="Delete"
+                        variant="danger"
+                        compact
+                        onPress={() =>
+                          deleteMaintenanceItem(membership.family_id, item.id)
+                            .then(reload)
+                            .catch(() => undefined)
+                        }
+                      />
+                    </View>
+                  </View>
+                )}
+              </>
+            )}
+            {tab === 'items' ? (
+              <AppButton
+                title="Delete"
+                variant="danger"
+                compact
+                onPress={() =>
+                  deleteMaintenanceItem(membership.family_id, item.id)
+                    .then(reload)
+                    .catch(() => undefined)
+                }
+              />
+            ) : null}
+          </View>
+        ))}
 
-      <Text style={styles.section}>History ({historyCount} records)</Text>
-      <Text style={styles.muted}>Completed services are stored on the server for your records.</Text>
-    </ScrollView>
+        <Text style={styles.section}>History ({historyCount} records)</Text>
+        <Text style={styles.muted}>
+          Completed services are stored on the server for your records.
+        </Text>
+      </ScrollView>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  content: { padding: 16, paddingTop: 48, paddingBottom: 32 },
-  header: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 12 },
-  title: { fontSize: 22, fontWeight: '600', flex: 1 },
+  content: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 32 },
   tabRow: { flexDirection: 'row', gap: 8, marginBottom: 12 },
-  tab: { flex: 1, padding: 10, borderRadius: 8, backgroundColor: '#eee', alignItems: 'center' },
-  tabActive: { backgroundColor: '#cde' },
-  tabText: { fontWeight: '600' },
-  section: { fontSize: 16, fontWeight: '600', marginTop: 16, marginBottom: 8 },
-  label: { fontSize: 14, marginBottom: 4 },
+  tab: {
+    flex: 1,
+    padding: 10,
+    borderRadius: 999,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.line,
+    alignItems: 'center',
+  },
+  tabActive: { backgroundColor: colors.accentSoft, borderColor: colors.accent },
+  tabText: { fontWeight: '600', color: colors.ink },
+  tabTextActive: { color: colors.accent },
+  section: {
+    fontSize: 13,
+    fontWeight: '600',
+    letterSpacing: 0.6,
+    textTransform: 'uppercase',
+    color: colors.muted,
+    marginTop: 16,
+    marginBottom: 8,
+  },
+  label: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: colors.ink,
+    marginBottom: 6,
+  },
   input: {
     borderWidth: 1,
-    borderColor: '#ccc',
-    borderRadius: 8,
-    padding: 10,
+    borderColor: colors.line,
+    backgroundColor: colors.surface,
+    borderRadius: 12,
+    padding: 12,
     marginBottom: 8,
+    fontSize: 16,
+    color: colors.ink,
   },
   chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 8 },
-  chip: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 16, backgroundColor: '#eee' },
-  chipActive: { backgroundColor: '#cde' },
-  chipText: { fontSize: 12 },
-  error: { color: '#b00020', marginBottom: 8 },
+  chip: {
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 999,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.line,
+  },
+  chipActive: {
+    backgroundColor: colors.accentSoft,
+    borderColor: colors.accent,
+  },
+  chipText: { fontSize: 13, fontWeight: '500', color: colors.ink },
+  chipTextActive: { color: colors.accent, fontWeight: '600' },
+  error: { color: colors.danger, marginBottom: 8 },
   card: {
-    padding: 12,
-    borderRadius: 8,
-    backgroundColor: '#f7f7f7',
+    padding: 16,
+    borderRadius: 16,
+    backgroundColor: colors.surface,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.line,
     marginBottom: 8,
   },
-  cardTitle: { fontSize: 16, fontWeight: '500' },
-  cardMeta: { fontSize: 12, color: '#555', marginTop: 4 },
-  cardActions: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 8 },
+  cardTitle: { fontSize: 16, fontWeight: '600', color: colors.ink },
+  cardMeta: { fontSize: 13, color: colors.muted, marginTop: 4, lineHeight: 18 },
+  cardActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 8,
+  },
   completeBox: { marginTop: 8 },
   stockRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 },
-  muted: { color: '#777', fontStyle: 'italic' },
+  muted: { color: colors.muted, lineHeight: 20 },
 });
